@@ -53,6 +53,28 @@ mailModule.exports = {
 };
 require.cache[mailPath] = mailModule;
 
+// ─── Claude API (src/lib/anthropic.js) ──────────────────────────────────────
+// `ai.next` is what the next createMessage call returns (an Error rejects);
+// every request body lands in `ai.calls`. `ai.configured = false` mimics a
+// missing ANTHROPIC_API_KEY.
+const ai = { next: null, calls: [], configured: true };
+const aiPath = path.resolve(__dirname, '../../src/lib/anthropic.js');
+const aiModule = new Module(aiPath, null);
+aiModule.filename = aiPath;
+aiModule.loaded = true;
+aiModule.exports = {
+  __esModule: true,
+  isConfigured: () => ai.configured,
+  createMessage: async params => {
+    ai.calls.push(params);
+    const next = ai.next;
+    if (next instanceof Error) throw next;
+    if (!next) throw new Error('stub: no Claude response configured');
+    return next;
+  },
+};
+require.cache[aiPath] = aiModule;
+
 // ─── Google ID token verification ───────────────────────────────────────────
 // `setGooglePayload(payload)` makes verifyIdToken resolve with that payload;
 // `setGooglePayload(new Error(...))` makes it reject (invalid token).
@@ -68,6 +90,15 @@ OAuth2Client.prototype.verifyIdToken = async function verifyIdTokenStub() {
 module.exports = {
   fcm,
   mail,
+  ai,
+  // A finished structured-output response carrying `draft` as its JSON.
+  aiDraft(draft) {
+    ai.next = {
+      stop_reason: 'end_turn',
+      content: [{ type: 'text', text: JSON.stringify(draft) }],
+      usage: { input_tokens: 1, output_tokens: 1 },
+    };
+  },
   setGooglePayload(payload) {
     google.next = payload;
   },
@@ -77,5 +108,8 @@ module.exports = {
     mail.sent.length = 0;
     mail.failNext = null;
     google.next = null;
+    ai.next = null;
+    ai.calls.length = 0;
+    ai.configured = true;
   },
 };

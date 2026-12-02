@@ -24,6 +24,7 @@ process.env.FCM_PROJECT_ID = '';
 process.env.FCM_PRIVATE_KEY = '';
 process.env.FCM_CLIENT_EMAIL = '';
 process.env.RESEND_API_KEY = '';
+process.env.ANTHROPIC_API_KEY = '';
 process.env.AWS_KEY_ID = '';
 process.env.AWS_SECRET_ACCESS_KEY = '';
 process.env.AWS_REGION = 'us-east-2';

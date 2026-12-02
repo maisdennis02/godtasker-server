@@ -18,6 +18,17 @@ export const apiLimiter = rateLimit({
   message: { error: 'Too many requests, please try again later.' },
 });
 
+// Each AI task draft is a paid model call: cap it per signed-in user (mounted
+// after the auth gate, so req.userId is set).
+export const aiLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  limit: limitFrom('AI_RATE_LIMIT', 30), // per user per window
+  keyGenerator: req => `user:${req.userId}`,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Too many requests, please try again later.' },
+});
+
 // Tight limiter for the unauthenticated auth surface (login + signup).
 // This is the endpoint credential-stuffing targets, so it's much stricter.
 export const authLimiter = rateLimit({
