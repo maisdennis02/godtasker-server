@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
 import authMiddleware from './app/middlewares/auth';
-import { authLimiter } from './app/middlewares/rateLimit';
+import { aiLimiter, authLimiter } from './app/middlewares/rateLimit';
 
 import DashboardController from './app/controllers/DashboardController';
 import FileController from './app/controllers/FileController';
@@ -25,6 +25,7 @@ import TaskConfirmController from './app/controllers/Task/TaskConfirmController'
 import TaskReopenController from './app/controllers/Task/TaskReopenController';
 import TaskController from './app/controllers/Task/TaskController';
 import TaskDetailController from './app/controllers/Task/TaskDetailController';
+import TaskDraftController from './app/controllers/Task/TaskDraftController';
 import TaskReviveController from './app/controllers/Task/TaskReviveController';
 import TaskStatusController from './app/controllers/Task/TaskStatusController';
 import TaskUserCanceledController from './app/controllers/Task/TaskUserCanceledController';
@@ -107,6 +108,8 @@ routes.get('/signatures', SignatureController.index);
 
 // ─── Tasks ──────────────────────────────────────────────────────────────────
 routes.post('/tasks', TaskController.store);
+// AI: fill the new-task form from one message (creates nothing)
+routes.post('/tasks/draft', aiLimiter, TaskDraftController.store);
 routes.get('/tasks', TaskController.index);
 // Received (I am the assignee)
 routes.get('/tasks/finished', TaskWorkerFinishedController.index);

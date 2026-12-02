@@ -40,6 +40,9 @@ services:
       # audience: the iOS bundle id, com.godtasker.app). Blank = endpoint returns 503.
       - key: APPLE_CLIENT_IDS
         sync: false
+      # ── Claude API for "Fill in with AI" (POST /tasks/draft). Blank = 503.
+      - key: ANTHROPIC_API_KEY
+        sync: false
       # ── Onboarding: the system account that sends every new user a welcome task
       # (create it with `node scripts/ensure-onboarding-account.js`) ──
       - key: ONBOARDING_SENDER_EMAIL
