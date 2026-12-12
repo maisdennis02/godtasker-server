@@ -7,6 +7,7 @@ import pushText from '../../../lib/pushText';
 import { emitTaskChanged } from '../../../lib/taskEvents';
 import { awardTaskPoints } from '../../utils/points';
 import { sendWelcomeTask, WELCOME_STEPS } from '../../../lib/onboarding';
+import { checkAtLocation } from '../../utils/location';
 
 class TaskConfirmController {
   async update(req, res) {
@@ -39,6 +40,20 @@ class TaskConfirmController {
     if (task.confirm_photo && !signature_id) {
       return res.status(400).json({
         error: 'Cannot complete: a confirmation photo is required.',
+      });
+    }
+
+    // "Be there" tasks can only be ended from the task's location. The position
+    // is checked here and thrown away, never stored.
+    const reach = checkAtLocation(task, req.body);
+    if (!reach.ok) {
+      return res.status(400).json({
+        error:
+          reach.code === 'location_too_far'
+            ? 'Cannot complete: you are not at the task location.'
+            : 'Cannot complete: your current location is required.',
+        code: reach.code,
+        distance: reach.distance,
       });
     }
 
