@@ -16,6 +16,12 @@ class Task extends Model {
         price: Sequelize.FLOAT,
         confirm_photo: Sequelize.BOOLEAN,
         approval_required: Sequelize.BOOLEAN,
+        // Where the task happens (optional). With location_required the
+        // assignee must be there to complete it (src/app/utils/location.js).
+        location_lat: Sequelize.DOUBLE,
+        location_lng: Sequelize.DOUBLE,
+        location_label: Sequelize.STRING(200),
+        location_required: Sequelize.BOOLEAN,
         approval_requested_at: Sequelize.DATE,
         approval_overdue_notified_at: Sequelize.DATE,
         reopened_at: Sequelize.DATE,

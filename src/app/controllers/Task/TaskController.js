@@ -13,6 +13,14 @@ import { isBlockedBetween } from '../../utils/blocks';
 import { loadTaskFor } from '../../utils/taskAccess';
 import { clampTaskPoints } from '../../utils/points';
 import { emitTaskChanged } from '../../../lib/taskEvents';
+import { parseLocation, locationColumns } from '../../utils/location';
+
+const LOCATION_FIELDS = [
+  'location_lat',
+  'location_lng',
+  'location_label',
+  'location_required',
+];
 
 class TaskController {
   async store(req, res) {
@@ -58,7 +66,11 @@ class TaskController {
       return res.status(400).json({ error: 'Past dates are not permitted' });
     }
 
+    const place = parseLocation(req.body);
+    if (place.error) return res.status(400).json({ error: place.error });
+
     const task = await Task.create({
+      ...locationColumns(place.location),
       requester_id: req.userId,
       requester_email: requester.email,
       assignee_id: assignee.id,
@@ -168,7 +180,29 @@ class TaskController {
         : null;
     }
 
+    // The place is only touched when the body mentions it, and then as a
+    // whole: the four fields describe one thing. Only the requester may change
+    // it — the assignee could otherwise drop the "be there" requirement.
+    let placeColumns = {};
+    if (LOCATION_FIELDS.some(field => req.body[field] !== undefined)) {
+      if (task.requester_id !== req.userId) {
+        return res
+          .status(403)
+          .json({ error: 'Only the requester can change the location.' });
+      }
+      const place = parseLocation({
+        location_lat: task.location_lat,
+        location_lng: task.location_lng,
+        location_label: task.location_label,
+        location_required: task.location_required,
+        ...req.body,
+      });
+      if (place.error) return res.status(400).json({ error: place.error });
+      placeColumns = locationColumns(place.location);
+    }
+
     const updated = await task.update({
+      ...placeColumns,
       name,
       description,
       sub_task_list,
