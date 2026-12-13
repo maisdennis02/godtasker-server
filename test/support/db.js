@@ -27,6 +27,7 @@ const { connection } = db;
 if (!process.env.TEST_SQL) connection.options.logging = false;
 
 const TABLES = [
+  'mission_boards',
   'user_followers',
   'chat_messages',
   'messages',

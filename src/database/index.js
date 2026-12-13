@@ -9,11 +9,21 @@ import Message from '../app/models/Message';
 import ChatMessage from '../app/models/ChatMessage';
 import Offering from '../app/models/Offering';
 import Signature from '../app/models/Signature';
+import MissionBoard from '../app/models/MissionBoard';
 
 import databaseConfig from '../config/database';
 import logger from '../lib/logger';
 
-const models = [User, File, Task, Message, ChatMessage, Offering, Signature];
+const models = [
+  User,
+  File,
+  Task,
+  Message,
+  ChatMessage,
+  Offering,
+  Signature,
+  MissionBoard,
+];
 
 const {
   FCM_PROJECT_ID,
