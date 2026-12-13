@@ -39,6 +39,8 @@ test('POST /missions: creates a board and returns the owner token once', async (
   assert.equal(board.done_count, 0);
   assert.equal(board.points_earned, 0);
   assert.equal(board.owner_token_hash, undefined);
+  assert.ok(!Number.isNaN(Date.parse(board.created_at)), 'created_at is a date');
+  assert.ok(!Number.isNaN(Date.parse(board.updated_at)), 'updated_at is a date');
 
   const row = await MissionBoard.findOne({ where: { token: board.token } });
   assert.notEqual(row.owner_token_hash, ownerToken);

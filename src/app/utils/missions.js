@@ -177,7 +177,8 @@ export function serializeBoard(board) {
       .filter(m => m.done_at)
       .reduce((sum, m) => sum + (Number(m.points) || 0), 0),
     expires_at: board.expires_at,
-    created_at: board.created_at,
-    updated_at: board.updated_at,
+    // Sequelize models expose the timestamps as createdAt/updatedAt.
+    created_at: board.createdAt ?? board.created_at ?? null,
+    updated_at: board.updatedAt ?? board.updated_at ?? null,
   };
 }
