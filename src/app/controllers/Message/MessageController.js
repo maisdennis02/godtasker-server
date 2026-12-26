@@ -104,7 +104,44 @@ class MessageController {
       ],
     });
 
-    return res.json(messages);
+    // What the list shows for each conversation: its newest message (text,
+    // or a voice note) and how many messages to me are still unread.
+    const chatIds = messages.map(m => m.chat_id).filter(id => id != null);
+    const lastByChat = new Map();
+    const unreadByChat = new Map();
+    if (chatIds.length > 0) {
+      const lastRows = await ChatMessage.sequelize.query(
+        `SELECT DISTINCT ON (chat_id) chat_id, sender_email, body, file_id, duration_ms, created_at
+           FROM chat_messages
+          WHERE chat_id IN (:chatIds)
+          ORDER BY chat_id, created_at DESC, id DESC`,
+        { replacements: { chatIds }, type: Sequelize.QueryTypes.SELECT }
+      );
+      lastRows.forEach(row =>
+        lastByChat.set(Number(row.chat_id), {
+          sender_email: row.sender_email,
+          body: row.body,
+          is_voice: row.file_id != null,
+          duration_ms: row.duration_ms,
+          created_at: row.created_at,
+        })
+      );
+      const unreadRows = await ChatMessage.findAll({
+        attributes: ['chat_id', [Sequelize.fn('COUNT', Sequelize.col('id')), 'count']],
+        where: { chat_id: chatIds, recipient_email: user_email, read_at: null },
+        group: ['chat_id'],
+        raw: true,
+      });
+      unreadRows.forEach(row => unreadByChat.set(Number(row.chat_id), Number(row.count)));
+    }
+
+    return res.json(
+      messages.map(m => ({
+        ...m.toJSON(),
+        last_message: lastByChat.get(Number(m.chat_id)) ?? null,
+        unread_count: unreadByChat.get(Number(m.chat_id)) ?? 0,
+      }))
+    );
   }
 
   // ---------------------------------------------------------------------------

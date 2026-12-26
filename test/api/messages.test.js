@@ -175,6 +175,44 @@ test('conversation list: includes both parties, hides blocked users', async () =
   assert.equal(filtered.body[0].worker_email, bob.email);
 });
 
+test('conversation list: newest message and unread count; read clears only my side', async () => {
+  const chat = await start(alice, alice.email, bob.email);
+  const chatId = chat.body.chat_id;
+  const send = (me, body) => as(me).post(`/messages/${chatId}/send`).send({ body });
+
+  // An opened conversation with no messages yet: nothing to preview.
+  let list = await as(bob).get('/messages');
+  assert.equal(list.body[0].last_message, null);
+  assert.equal(list.body[0].unread_count, 0);
+
+  await send(alice, 'one');
+  await send(alice, 'two');
+  await send(bob, 'reply');
+  await send(alice, 'three');
+
+  list = await as(bob).get('/messages');
+  assert.equal(list.status, 200);
+  assert.equal(list.body[0].last_message.body, 'three');
+  assert.equal(list.body[0].last_message.sender_email, alice.email);
+  assert.equal(list.body[0].last_message.is_voice, false);
+  assert.equal(list.body[0].unread_count, 3);
+  // Alice's own messages never count as unread for her; Bob's reply does.
+  const aliceList = await as(alice).get('/messages');
+  assert.equal(aliceList.body[0].unread_count, 1);
+
+  const read = await as(bob).post(`/messages/${chatId}/read`);
+  assert.equal(read.status, 200);
+  assert.equal(read.body.updated, 3);
+  list = await as(bob).get('/messages');
+  assert.equal(list.body[0].unread_count, 0);
+  assert.equal((await as(alice).get('/messages')).body[0].unread_count, 1);
+
+  // Outsiders cannot mark someone else's conversation read.
+  const carol = await createUser({ user_name: 'carol' });
+  assert.equal((await as(carol).post(`/messages/${chatId}/read`)).status, 403);
+  assert.equal((await as(alice).post('/messages/999999/read')).status, 404);
+});
+
 test('delete conversation: removes the header and its thread so a reused chat_id starts clean', async () => {
   const chat = await start(alice, alice.email, bob.email);
   const chatId = chat.body.chat_id;
