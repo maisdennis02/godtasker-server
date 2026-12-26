@@ -38,3 +38,42 @@ export const authLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: 'Too many attempts, please try again later.' },
 });
+
+// Missions by link are public (no account), so creating boards is capped per
+// IP: enough for someone trying it out, not for filling the table.
+export const missionCreateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  limit: limitFrom('MISSION_CREATE_RATE_LIMIT', 30), // per IP per window
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Too many requests, please try again later.' },
+});
+
+// Edits and ticks on a board: generous for real use, a ceiling for scripts.
+export const missionWriteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 min
+  limit: limitFrom('MISSION_WRITE_RATE_LIMIT', 120), // per IP per window
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Too many requests, please try again later.' },
+});
+
+// "Fill in with AI" on the public missions page: a paid model call with no
+// account behind it. Capped per IP, and by a daily ceiling for everyone
+// together so a script on many IPs cannot run up the bill.
+export const missionDraftLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  limit: limitFrom('MISSION_DRAFT_RATE_LIMIT', 10), // per IP per window
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Too many requests, please try again later.' },
+});
+
+export const missionDraftDailyLimiter = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000, // 1 day
+  limit: limitFrom('MISSION_DRAFT_DAILY_LIMIT', 300), // all IPs together
+  keyGenerator: () => 'mission-draft:all',
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Too many requests, please try again later.' },
+});
