@@ -63,7 +63,7 @@ export function expiresFrom(now = new Date()) {
 }
 
 // Collapse whitespace runs (keeps single newlines in notes) and trim.
-function cleanText(value, max, { multiline = false } = {}) {
+export function cleanText(value, max, { multiline = false } = {}) {
   if (typeof value !== 'string') return '';
   let s = value.replace(/\r\n?/g, '\n');
   s = multiline

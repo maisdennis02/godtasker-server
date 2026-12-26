@@ -5,11 +5,14 @@ import {
   aiLimiter,
   authLimiter,
   missionCreateLimiter,
+  missionDraftDailyLimiter,
+  missionDraftLimiter,
   missionWriteLimiter,
 } from './app/middlewares/rateLimit';
 
 import DashboardController from './app/controllers/DashboardController';
 import FileController from './app/controllers/FileController';
+import MissionDraftController from './app/controllers/MissionDraftController';
 import MissionBoardController from './app/controllers/MissionBoardController';
 
 import MessageController from './app/controllers/Message/MessageController';
@@ -79,6 +82,13 @@ routes.get('/files/raw/:key', FileController.raw);
 // Missions by link (lalatask.com/missao): no account on either side. The link
 // token grants view + ticking; the X-Owner-Token header grants edit/delete.
 routes.post('/missions', missionCreateLimiter, MissionBoardController.store);
+// Fill the create form from one typed or dictated message (paid AI call).
+routes.post(
+  '/missions/draft',
+  missionDraftLimiter,
+  missionDraftDailyLimiter,
+  MissionDraftController.store
+);
 routes.get('/missions/:token', MissionBoardController.show);
 routes.put('/missions/:token', missionWriteLimiter, MissionBoardController.update);
 routes.delete('/missions/:token', missionWriteLimiter, MissionBoardController.delete);

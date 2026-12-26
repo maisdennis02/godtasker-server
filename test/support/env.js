@@ -41,6 +41,8 @@ process.env.AUTH_RATE_LIMIT = process.env.AUTH_RATE_LIMIT || '100000';
 process.env.API_RATE_LIMIT = process.env.API_RATE_LIMIT || '1000000';
 process.env.MISSION_CREATE_RATE_LIMIT = process.env.MISSION_CREATE_RATE_LIMIT || '100000';
 process.env.MISSION_WRITE_RATE_LIMIT = process.env.MISSION_WRITE_RATE_LIMIT || '100000';
+process.env.MISSION_DRAFT_RATE_LIMIT = process.env.MISSION_DRAFT_RATE_LIMIT || '100000';
+process.env.MISSION_DRAFT_DAILY_LIMIT = process.env.MISSION_DRAFT_DAILY_LIMIT || '100000';
 
 require('sucrase/register');
 require('./stubs');
