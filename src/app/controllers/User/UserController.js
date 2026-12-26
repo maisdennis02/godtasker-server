@@ -10,6 +10,26 @@ import ChatMessage from '../../models/ChatMessage';
 import { loadCurrentUser } from '../../utils/currentUser';
 import { publicUsers } from '../../utils/publicUser';
 
+// What a person may change about their own account through PUT /users (the
+// password is handled apart). Everything else on the record is either identity
+// (email, google_id, apple_id) or written by the server (points, flags, blocks,
+// canceled_at), and conversations and tasks are matched by email.
+const EDITABLE_FIELDS = [
+  'first_name',
+  'last_name',
+  'user_name',
+  'hint',
+  'phonenumber',
+  'birth_date',
+  'gender',
+  'bio',
+  'instagram',
+  'linkedin',
+  'occupation',
+  'locale',
+  'avatar_id',
+];
+
 class UserController {
   async store(req, res) {
     const schema = Yup.object().shape({
@@ -60,9 +80,13 @@ class UserController {
     const user = await User.findByPk(req.userId);
     if (!user) return res.status(404).json({ error: 'User not found' });
 
-    // Never allow the hash to be set directly — password (VIRTUAL) is the only way in.
-    // eslint-disable-next-line no-unused-vars
-    const { password, oldPassword, password_hash, ...rest } = req.body;
+    const { password, oldPassword } = req.body;
+    const changes = Object.fromEntries(
+      EDITABLE_FIELDS.filter(field => req.body[field] !== undefined).map(field => [
+        field,
+        req.body[field],
+      ])
+    );
 
     // Changing the password requires proving knowledge of the current one.
     // Google-only accounts have no hash yet, so their first password is set
@@ -79,7 +103,7 @@ class UserController {
       }
     }
 
-    await user.update(password ? { ...rest, password } : rest);
+    await user.update(password ? { ...changes, password } : changes);
 
     const refreshed = await User.findByPk(req.userId, {
       include: [
