@@ -124,6 +124,7 @@ routes.get('/messages/worker', MessageWorkerController.index);
 routes.post('/messages/start', ChatMessageController.start);
 routes.get('/messages/:chatId/thread', ChatMessageController.index);
 routes.post('/messages/:chatId/send', ChatMessageController.store);
+routes.post('/messages/:chatId/read', ChatMessageController.read);
 routes.put('/messages/:id', MessageController.update);
 routes.delete('/messages/:id', MessageController.delete);
 

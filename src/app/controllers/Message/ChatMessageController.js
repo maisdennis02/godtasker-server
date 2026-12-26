@@ -125,6 +125,21 @@ class ChatMessageController {
     return res.json(messages);
   }
 
+  // POST /messages/:chatId/read -> marks every message sent to me in this
+  // conversation as read (the list's unread badge). Called when the
+  // conversation is open, including when a message arrives live.
+  async read(req, res) {
+    const { chatId } = req.params;
+    const chat = await loadChatFor(chatId, req, res);
+    if (!chat) return null;
+
+    const [updated] = await ChatMessage.update(
+      { read_at: new Date() },
+      { where: { chat_id: chatId, recipient_email: chat.me.email, read_at: null } }
+    );
+    return res.json({ updated });
+  }
+
   // POST /messages/:chatId/send  body: { body } for text, or
   // { file_id, duration_ms } for a voice note uploaded via POST /files/audio.
   // The sender is the signed-in
