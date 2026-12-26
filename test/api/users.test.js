@@ -36,6 +36,37 @@ test('PUT /users: profile fields update; hash cannot be set directly', async () 
   assert.equal(await stored.checkPassword('password123'), true);
 });
 
+test('PUT /users: identity and server-owned fields are ignored', async () => {
+  const res = await as(alice).put('/users').send({
+    bio: 'still saved',
+    email: 'someone-else@test.local',
+    points: 99999,
+    google_id: 'g',
+    apple_id: 'a',
+    flag_count: 7,
+    canceled_at: new Date().toISOString(),
+    id: bob.id,
+  });
+  assert.equal(res.status, 200);
+  const stored = await User.findByPk(alice.id);
+  assert.equal(stored.bio, 'still saved');
+  assert.equal(stored.email, alice.email);
+  assert.equal(stored.points, 0);
+  assert.equal(stored.google_id, null);
+  assert.equal(stored.apple_id, null);
+  assert.equal(stored.canceled_at, null);
+  assert.notEqual(stored.flag_count, 7);
+});
+
+test('PUT /users/no-photo: only ever touches the caller, whatever email is sent', async () => {
+  await as(alice)
+    .put('/users/no-photo')
+    .send({ email: bob.email, password: 'hijacked123', bio: 'x' });
+  const victim = await User.findByPk(bob.id);
+  assert.equal(await victim.checkPassword('password123'), true);
+  assert.notEqual(victim.bio, 'x');
+});
+
 test('PUT /users: changing the password needs the current one and 8+ chars', async () => {
   const wrong = await as(alice).put('/users').send({ password: 'newpassword1', oldPassword: 'nope' });
   assert.equal(wrong.status, 401);

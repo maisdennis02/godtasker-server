@@ -60,7 +60,6 @@ import UserFollowersController from './app/controllers/User/UserFollowersControl
 import UserProfileController from './app/controllers/User/UserProfileController';
 import UserListIndividualController from './app/controllers/User/UserListIndividualController';
 import UserNotificationController from './app/controllers/User/UserNotificationController';
-import UserUpdateNoPhotoController from './app/controllers/User/UserUpdateNoPhotoController';
 
 const routes = new Router();
 
@@ -194,7 +193,8 @@ routes.put('/users/block', UserBlockController.update);
 routes.put('/users/flag', UserFlagController.update);
 routes.put('/users/unblock', UserUnblockController.update);
 routes.put('/users/following', UserFollowingController.update);
-routes.put('/users/no-photo', UserUpdateNoPhotoController.update);
+// Old name for PUT /users, kept for the API console.
+routes.put('/users/no-photo', UserController.update);
 routes.put('/users/notifications/:id', UserNotificationController.update);
 routes.delete('/users/:id', UserController.delete);
 
