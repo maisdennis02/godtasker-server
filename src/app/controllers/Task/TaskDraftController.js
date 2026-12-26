@@ -2,6 +2,8 @@ import * as Yup from 'yup';
 
 import aiConfig from '../../../config/ai';
 import logger from '../../../lib/logger';
+import { monitor } from '../../../lib/health';
+import { classifyAi } from '../../../lib/serviceChecks';
 import { createMessage, isConfigured } from '../../../lib/anthropic';
 import {
   DRAFT_SCHEMA,
@@ -29,8 +31,8 @@ class TaskDraftController {
       return res.status(400).json({ error: 'Validation failed' });
     }
 
-    if (!isConfigured()) {
-      logger.warn('[task-draft] ANTHROPIC_API_KEY not set — refusing');
+    if (!isConfigured() || monitor.isFailing('ai')) {
+      logger.warn('[task-draft] unavailable (no key, or the last check failed) — refusing');
       return res.status(503).json({ error: 'Task drafting is not configured' });
     }
 
@@ -70,6 +72,7 @@ class TaskDraftController {
       });
     } catch (err) {
       logger.error({ err: err.message, status: err.status }, '[task-draft] model call failed');
+      monitor.report('ai', classifyAi(err));
       return res.status(502).json({ error: 'Could not read the task right now' });
     }
 

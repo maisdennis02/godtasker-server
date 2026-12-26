@@ -18,7 +18,8 @@ after(closeDb);
 test('GET /health is public and answers ok', async () => {
   const res = await anon().get('/health');
   assert.equal(res.status, 200);
-  assert.deepEqual(res.body, { status: 'ok' });
+  assert.equal(res.body.status, 'ok');
+  assert.deepEqual(res.body.failing, []);
 });
 
 test('auth gate: protected routes reject a missing token', async () => {

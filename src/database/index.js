@@ -10,6 +10,7 @@ import ChatMessage from '../app/models/ChatMessage';
 import Offering from '../app/models/Offering';
 import Signature from '../app/models/Signature';
 import MissionBoard from '../app/models/MissionBoard';
+import AuthEvent from '../app/models/AuthEvent';
 
 import databaseConfig from '../config/database';
 import logger from '../lib/logger';
@@ -23,6 +24,7 @@ const models = [
   Offering,
   Signature,
   MissionBoard,
+  AuthEvent,
 ];
 
 const {
