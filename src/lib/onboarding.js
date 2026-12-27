@@ -1,5 +1,4 @@
 import { addDays } from 'date-fns';
-import firebaseAdmin from 'firebase-admin';
 
 import User from '../app/models/User';
 import Task from '../app/models/Task';
@@ -7,6 +6,7 @@ import logger from './logger';
 import pushText from './pushText';
 import { subtaskProgress } from '../app/utils/subtasks';
 import { emitTaskChanged } from './taskEvents';
+import { sendPush } from './push';
 
 // Onboarding: every new account gets a welcome task from the "LalaTask" system
 // account (scripts/ensure-onboarding-account.js creates it). It doubles as a
@@ -189,16 +189,13 @@ export async function sendWelcomeTask(user, locale, step = 1) {
     // steps arrive while the person is away, so they get the "New task" push.
     if (step > 1 && user.notification_token) {
       const body = `${pushText(user, 'newTask')}: ${copy.name}`;
-      firebaseAdmin
-        .messaging()
-        .send({
-          notification: { title: sender.user_name, body },
-          data: { channelId: 'godtaskerChannel01', title: sender.user_name, message: body },
-          android: { notification: { sound: 'default' } },
-          apns: { payload: { aps: { sound: 'default' } } },
-          token: user.notification_token,
-        })
-        .catch(error => logger.error({ err: error }, 'FCM send failed'));
+      sendPush({
+        notification: { title: sender.user_name, body },
+        data: { channelId: 'godtaskerChannel01', title: sender.user_name, message: body },
+        android: { notification: { sound: 'default' } },
+        apns: { payload: { aps: { sound: 'default' } } },
+        token: user.notification_token,
+      });
     }
     logger.info({ userId: user.id, taskId: task.id, step }, '[onboarding] welcome task sent');
     return task;

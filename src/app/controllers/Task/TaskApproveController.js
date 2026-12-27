@@ -1,10 +1,9 @@
-import firebaseAdmin from 'firebase-admin';
 import Task from '../../models/Task';
 import User from '../../models/User';
-import logger from '../../../lib/logger';
 import pushText from '../../../lib/pushText';
 import { emitTaskChanged } from '../../../lib/taskEvents';
 import { awardTaskPoints } from '../../utils/points';
+import { sendPush } from '../../../lib/push';
 
 // The requester signs off on an approval-required task: stamps end_date, which
 // is the single "completed" signal everywhere else.
@@ -59,10 +58,7 @@ class TaskApproveController {
     };
 
     if (assignee.notification_token) {
-      firebaseAdmin
-        .messaging()
-        .send(pushMessage)
-        .catch(error => logger.error({ err: error }, 'FCM send failed'));
+      sendPush(pushMessage);
     }
 
     return res.json(task);

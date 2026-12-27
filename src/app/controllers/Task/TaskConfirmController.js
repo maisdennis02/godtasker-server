@@ -1,13 +1,12 @@
-import firebaseAdmin from 'firebase-admin';
 import Task from '../../models/Task';
 import User from '../../models/User';
-import logger from '../../../lib/logger';
 import { allSubtasksComplete } from '../../utils/subtasks';
 import pushText from '../../../lib/pushText';
 import { emitTaskChanged } from '../../../lib/taskEvents';
 import { awardTaskPoints } from '../../utils/points';
 import { sendWelcomeTask, WELCOME_STEPS } from '../../../lib/onboarding';
 import { checkAtLocation } from '../../utils/location';
+import { sendPush } from '../../../lib/push';
 
 class TaskConfirmController {
   async update(req, res) {
@@ -130,10 +129,7 @@ class TaskConfirmController {
     };
 
     if (requester.notification_token) {
-      firebaseAdmin
-        .messaging()
-        .send(pushMessage)
-        .catch(error => logger.error({ err: error }, 'FCM send failed'));
+      sendPush(pushMessage);
     }
 
     return res.json(task);

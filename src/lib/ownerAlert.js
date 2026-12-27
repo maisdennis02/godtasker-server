@@ -1,8 +1,7 @@
-import firebaseAdmin from 'firebase-admin';
-
 import User from '../app/models/User';
 import logger from './logger';
 import sendMail from './mail';
+import { sendPush } from './push';
 
 // What each service means to the people using the app, and where to fix it.
 const SERVICES = {
@@ -11,6 +10,10 @@ const SERVICES = {
   ai: ['Preencher com IA', 'O botão responde "indisponível". Veja a chave e o saldo na Anthropic.'],
   storage: ['Fotos e áudios', 'Envio e exibição de arquivos falham. Veja as chaves da AWS (S3).'],
   push: ['Notificações no celular', 'Ninguém recebe aviso de tarefa ou mensagem. Veja a chave do Firebase.'],
+  push_ios: [
+    'Notificações no iPhone',
+    'Nenhum iPhone recebe aviso. Veja a chave APNs (.p8) no Firebase, em Cloud Messaging.',
+  ],
   google_keys: ['Login com Google', 'Quem usa Google não entra. Veja GOOGLE_CLIENT_IDS no Render.'],
   apple_keys: ['Login com Apple', 'Quem usa Apple não entra. Veja APPLE_CLIENT_IDS no Render.'],
   signin_password: ['Login com senha', 'Veja os logs do servidor no Render.'],
@@ -39,7 +42,6 @@ export function alertText({ service, state, reason }) {
 let ownerToken = null;
 
 async function pushToOwner(email, { subject, text }) {
-  if (firebaseAdmin.apps.length === 0) return false;
   try {
     const owner = await User.findOne({ where: { email } });
     ownerToken = owner?.notification_token || null;
@@ -48,14 +50,13 @@ async function pushToOwner(email, { subject, text }) {
   }
   if (!ownerToken) return false;
   const body = text.split('\n')[0];
-  await firebaseAdmin.messaging().send({
+  return sendPush({
     notification: { title: subject, body },
     data: { channelId: 'godtaskerChannel01', title: subject, message: body },
     android: { notification: { sound: 'default' } },
     apns: { payload: { aps: { sound: 'default' } } },
     token: ownerToken,
   });
-  return true;
 }
 
 // Two independent channels, so an outage of one is reported by the other:

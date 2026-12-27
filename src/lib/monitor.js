@@ -59,7 +59,7 @@ export function createMonitor({ notify, now = Date.now }) {
     failing: () =>
       [...services].filter(([, { state }]) => state === 'fail').map(([name]) => name),
     // Runs every check and reports what it found. A check that throws proves
-    // nothing about the credential.
+    // nothing about the credential; one that returns nothing had no way to tell.
     async run(checks) {
       await Promise.all(
         Object.entries(checks).map(async ([name, check]) => {
@@ -69,7 +69,7 @@ export function createMonitor({ notify, now = Date.now }) {
           } catch (err) {
             result = { state: 'inconclusive', reason: err.message };
           }
-          await report(name, result);
+          if (result) await report(name, result);
         })
       );
     },

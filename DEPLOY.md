@@ -41,7 +41,7 @@ passed in via `DATABASE_URL`.
 ## Alarm
 
 `src/lib/serviceChecks.js` tries every external service at boot and hourly, and
-`src/lib/authWatch.js` watches real sign-ins. When something breaks, reminds daily, or comes
+`src/lib/authWatch.js` watches real sign-ins, `src/lib/push.js` real notifications. When something breaks, reminds daily, or comes
 back, `ALERT_EMAIL` gets an email and the LalaTask account with that address gets a push. To
 cover the whole server being down, point an outside uptime monitor at `/health` and have it
 look for `"failing":[]`.

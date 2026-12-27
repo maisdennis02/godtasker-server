@@ -1,10 +1,9 @@
-import firebaseAdmin from 'firebase-admin';
 import Task from '../../models/Task';
 import User from '../../models/User';
-import logger from '../../../lib/logger';
 import pushText from '../../../lib/pushText';
 import { emitTaskChanged } from '../../../lib/taskEvents';
 import { loadTaskFor } from '../../utils/taskAccess';
+import { sendPush } from '../../../lib/push';
 
 class TaskCancelController {
   async update(req, res) {
@@ -64,10 +63,7 @@ class TaskCancelController {
     };
 
     if (assignee.notification_token) {
-      firebaseAdmin
-        .messaging()
-        .send(pushMessage)
-        .catch(error => logger.error({ err: error }, 'FCM send failed'));
+      sendPush(pushMessage);
     }
 
     return res.json(task);

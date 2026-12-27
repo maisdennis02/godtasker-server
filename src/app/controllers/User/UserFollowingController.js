@@ -1,12 +1,11 @@
 import { Op } from 'sequelize';
-import firebaseAdmin from 'firebase-admin';
 
 import User from '../../models/User';
 import File from '../../models/File';
-import logger from '../../../lib/logger';
 import pushText from '../../../lib/pushText';
 import { loadCurrentUser } from '../../utils/currentUser';
 import { publicUsers } from '../../utils/publicUser';
+import { sendPush } from '../../../lib/push';
 
 class UserFollowingController {
   // Follow another user. body: { target_email (whom I follow) }. The follower
@@ -43,10 +42,7 @@ class UserFollowingController {
     };
 
     if (target.notification_token) {
-      firebaseAdmin
-        .messaging()
-        .send(pushMessage)
-        .catch(error => logger.error({ err: error }, 'FCM send failed'));
+      sendPush(pushMessage);
     }
 
     return res.json(follower);
