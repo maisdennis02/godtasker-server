@@ -2,6 +2,8 @@ import * as Yup from 'yup';
 
 import aiConfig from '../../config/ai';
 import logger from '../../lib/logger';
+import { monitor } from '../../lib/health';
+import { classifyAi } from '../../lib/serviceChecks';
 import { createMessage, isConfigured } from '../../lib/anthropic';
 import {
   DRAFT_SCHEMA,
@@ -25,8 +27,8 @@ class MissionDraftController {
       return res.status(400).json({ error: 'Validation failed' });
     }
 
-    if (!isConfigured()) {
-      logger.warn('[mission-draft] ANTHROPIC_API_KEY not set — refusing');
+    if (!isConfigured() || monitor.isFailing('ai')) {
+      logger.warn('[mission-draft] unavailable (no key, or the last check failed) — refusing');
       return res.status(503).json({ error: 'Mission drafting is not configured' });
     }
 
@@ -44,6 +46,7 @@ class MissionDraftController {
       });
     } catch (err) {
       logger.error({ err: err.message, status: err.status }, '[mission-draft] model call failed');
+      monitor.report('ai', classifyAi(err));
       return res.status(502).json({ error: 'Could not read the missions right now' });
     }
 

@@ -34,7 +34,24 @@ passed in via `DATABASE_URL`.
      answers 503; the other logins are unaffected.
    - `NODE_ENV`, `APP_URL`, `AWS_REGION`, `AWS_BUCKET`, `APP_SECRET` are set by the blueprint.
 5. Deploy. First boot runs `npm run db:migrate` (against Neon) then starts the server.
-6. Verify: `curl https://<your-service>.onrender.com/health` → `{"status":"ok"}`.
+6. Verify: `node scripts/check-deploy.js https://<your-service>.onrender.com`. It lists the
+   state of every service and exits 1 unless all are `ok` (the first check takes a few
+   seconds after boot).
+
+## Alarm
+
+`src/lib/serviceChecks.js` tries every external service at boot and hourly, and
+`src/lib/authWatch.js` watches real sign-ins. When something breaks, reminds daily, or comes
+back, `ALERT_EMAIL` gets an email and the LalaTask account with that address gets a push. To
+cover the whole server being down, point an outside uptime monitor at `/health` and have it
+look for `"failing":[]`.
+
+Attempts per day (anonymous), in the Neon SQL editor:
+
+```sql
+select created_at::date as dia, method, status, client, count(*)
+from auth_events group by 1, 2, 3, 4 order by 1 desc, 2, 3;
+```
 
 ## Point the mobile app at it
 

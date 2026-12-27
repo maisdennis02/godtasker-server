@@ -61,18 +61,30 @@ import UserProfileController from './app/controllers/User/UserProfileController'
 import UserListIndividualController from './app/controllers/User/UserListIndividualController';
 import UserNotificationController from './app/controllers/User/UserNotificationController';
 
+import { countAttempt } from './lib/authWatch';
+import { monitor } from './lib/health';
+
 const routes = new Router();
 
 // ─── Health check (public; used by the host's uptime/health probe) ───────────
-routes.get('/health', (req, res) => res.json({ status: 'ok' }));
+// Always 200 while the process is up: a refused credential is no reason for the
+// host to restart us. An outside uptime monitor can look for `"failing":[]`.
+routes.get('/health', (req, res) =>
+  res.json({
+    status: 'ok',
+    commit: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? null,
+    failing: monitor.failing(),
+    services: monitor.states(),
+  })
+);
 
 // ─── Public routes (rate-limited against credential stuffing) ────────────────
-routes.post('/sessions', authLimiter, SessionController.store);
-routes.post('/sessions/google', authLimiter, GoogleSessionController.store);
-routes.post('/sessions/apple', authLimiter, AppleSessionController.store);
-routes.post('/users', authLimiter, UserController.store);
-routes.post('/password/forgot', authLimiter, PasswordResetController.store);
-routes.post('/password/reset', authLimiter, PasswordResetController.update);
+routes.post('/sessions', countAttempt('signin_password'), authLimiter, SessionController.store);
+routes.post('/sessions/google', countAttempt('signin_google'), authLimiter, GoogleSessionController.store);
+routes.post('/sessions/apple', countAttempt('signin_apple'), authLimiter, AppleSessionController.store);
+routes.post('/users', countAttempt('signup'), authLimiter, UserController.store);
+routes.post('/password/forgot', countAttempt('password_reset'), authLimiter, PasswordResetController.store);
+routes.post('/password/reset', countAttempt('password_reset'), authLimiter, PasswordResetController.update);
 
 // Public image proxy: streams private S3 objects so <img src> works (a browser
 // image request can't carry the auth header). Object keys aren't secrets.

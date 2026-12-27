@@ -5,6 +5,8 @@ import * as Yup from 'yup';
 import User from '../models/User';
 import sendMail from '../../lib/mail';
 import logger from '../../lib/logger';
+import { monitor } from '../../lib/health';
+import { checks } from '../../lib/serviceChecks';
 
 const CODE_TTL_MS = 15 * 60 * 1000;
 // A 6-digit code has low entropy, so cap guesses per issued code (on top of
@@ -22,6 +24,14 @@ class PasswordResetController {
 
     if (!(await schema.isValid(req.body))) {
       return res.status(400).json({ error: 'Validation failed' });
+    }
+
+    // Known outage: say so instead of promising a code that will not arrive.
+    // Checked before the lookup, so it reveals nothing about the account.
+    if (monitor.isFailing('email')) {
+      return res.status(503).json({
+        error: 'We cannot send emails right now. Please try again later.',
+      });
     }
 
     const { email } = req.body;
@@ -60,6 +70,8 @@ class PasswordResetController {
       });
     } catch (err) {
       logger.error({ err, email }, 'Failed to send password reset email');
+      // Find out now whether it was this message or email as a whole.
+      monitor.run({ email: checks.email });
     }
 
     return reply();
