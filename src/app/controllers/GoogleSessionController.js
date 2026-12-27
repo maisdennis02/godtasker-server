@@ -6,6 +6,7 @@ import User from '../models/User';
 import File from '../models/File';
 import logger from '../../lib/logger';
 import { buildSession } from '../utils/session';
+import { signupSource } from '../utils/signupSource';
 import { uniqueUserName } from '../utils/userName';
 import { importGoogleAvatar } from '../../lib/googleAvatar';
 import { sendWelcomeTask } from '../../lib/onboarding';
@@ -76,6 +77,7 @@ class GoogleSessionController {
         last_name: payload.family_name || null,
         points: 0,
         locale: typeof locale === 'string' ? locale.slice(0, 16) : null,
+        signup_source: signupSource(req.body.source),
       });
       logger.info({ userId: created.id, picture: !!picture }, '[google-signin] new user');
       await sendWelcomeTask(created, created.locale);

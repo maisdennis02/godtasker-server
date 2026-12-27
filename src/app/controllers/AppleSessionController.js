@@ -5,6 +5,7 @@ import User from '../models/User';
 import File from '../models/File';
 import logger from '../../lib/logger';
 import { buildSession } from '../utils/session';
+import { signupSource } from '../utils/signupSource';
 import { uniqueUserName } from '../utils/userName';
 import { verifyAppleIdentityToken, AppleKeysUnavailableError } from '../../lib/appleIdentity';
 import { sendWelcomeTask } from '../../lib/onboarding';
@@ -96,6 +97,7 @@ class AppleSessionController {
         last_name: lastName,
         points: 0,
         locale: typeof locale === 'string' ? locale.slice(0, 16) : null,
+        signup_source: signupSource(req.body.source),
       });
       logger.info({ userId: created.id, relay: isPrivateEmail }, '[apple-signin] new user');
       await sendWelcomeTask(created, created.locale);

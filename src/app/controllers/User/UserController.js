@@ -9,6 +9,7 @@ import { ONBOARDING_SENDER_EMAIL, sendWelcomeTask } from '../../../lib/onboardin
 import ChatMessage from '../../models/ChatMessage';
 import { loadCurrentUser } from '../../utils/currentUser';
 import { publicUsers } from '../../utils/publicUser';
+import { HEARD_FROM, signupSource } from '../../utils/signupSource';
 
 // What a person may change about their own account through PUT /users (the
 // password is handled apart). Everything else on the record is either identity
@@ -28,6 +29,7 @@ const EDITABLE_FIELDS = [
   'occupation',
   'locale',
   'avatar_id',
+  'heard_from',
 ];
 
 class UserController {
@@ -69,6 +71,7 @@ class UserController {
       // Device/browser language, so the welcome task (and pushes) come out in
       // the right language from the first minute.
       locale: typeof locale === 'string' ? locale.slice(0, 16) : null,
+      signup_source: signupSource(req.body.source),
     });
 
     await sendWelcomeTask(user, user.locale);
@@ -80,7 +83,10 @@ class UserController {
     const user = await User.findByPk(req.userId);
     if (!user) return res.status(404).json({ error: 'User not found' });
 
-    const { password, oldPassword } = req.body;
+    const { password, oldPassword, heard_from } = req.body;
+    if (heard_from !== undefined && !HEARD_FROM.includes(heard_from)) {
+      return res.status(400).json({ error: 'Validation failed' });
+    }
     const changes = Object.fromEntries(
       EDITABLE_FIELDS.filter(field => req.body[field] !== undefined).map(field => [
         field,

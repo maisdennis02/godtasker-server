@@ -27,6 +27,8 @@ class User extends Model {
         occupation: Sequelize.STRING,
         notification_token: Sequelize.STRING,
         locale: Sequelize.STRING,
+        signup_source: Sequelize.STRING,
+        heard_from: Sequelize.STRING,
         google_id: Sequelize.STRING,
         apple_id: Sequelize.STRING,
         last_client: Sequelize.STRING,
@@ -83,6 +85,8 @@ class User extends Model {
     delete values.notification_token;
     delete values.google_id;
     delete values.apple_id;
+    delete values.signup_source;
+    delete values.heard_from;
     delete values.last_client;
     delete values.last_seen_at;
     return values;
