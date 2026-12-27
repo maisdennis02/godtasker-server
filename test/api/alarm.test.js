@@ -3,6 +3,9 @@ const { assert, anon, as, resetDb, createUser, closeDb, stubs } = require('../su
 const AuthEvent = require('../../src/app/models/AuthEvent').default;
 const { monitor } = require('../../src/lib/health');
 const { notifyOwner } = require('../../src/lib/ownerAlert');
+const { sendPush } = require('../../src/lib/push');
+const { checks } = require('../../src/lib/serviceChecks');
+const User = require('../../src/app/models/User').default;
 
 const OWNER = 'owner@test.local';
 const tick = () => new Promise(r => setTimeout(r, 100));
@@ -11,7 +14,7 @@ beforeEach(async () => {
   await resetDb();
   process.env.ALERT_EMAIL = OWNER;
   await createUser({ email: OWNER, notification_token: 'owner-token' });
-  await Promise.all(['email', 'ai'].map(s => monitor.report(s, { state: 'ok' })));
+  await Promise.all(['email', 'ai', 'push', 'push_ios'].map(s => monitor.report(s, { state: 'ok' })));
   stubs.mail.sent.length = 0;
   stubs.fcm.sent.length = 0;
 });
@@ -63,4 +66,36 @@ test('a refused AI key found by a real draft marks the service at once', async (
   const calls = stubs.ai.calls.length;
   assert.equal((await draft()).status, 503);
   assert.equal(stubs.ai.calls.length, calls);
+});
+const apnsRefused = () =>
+  Object.assign(new Error('Invalid APNs credential.'), { code: 'messaging/third-party-auth-error' });
+
+test('a real push Apple refuses raises the alarm; success on that device clears it', async () => {
+  stubs.fcm.failNext = apnsRefused();
+  assert.equal(await sendPush({ token: 'iphone' }), false);
+  assert.deepEqual(monitor.failing(), ['push_ios']);
+  assert.match(stubs.mail.sent[0].subject, /iPhone com falha/);
+
+  await sendPush({ token: 'android' });
+  assert.equal(monitor.isFailing('push_ios'), true);
+  await sendPush({ token: 'iphone' });
+  assert.equal(monitor.isFailing('push_ios'), false);
+});
+
+test('a dead device is not an outage', async () => {
+  stubs.fcm.failNext = Object.assign(new Error('gone'), {
+    code: 'messaging/registration-token-not-registered',
+  });
+  await sendPush({ token: 'old-phone' });
+  assert.deepEqual(monitor.failing(), []);
+});
+
+test('push_ios check: a silent push to the owner, only when the owner is on an iPhone', async () => {
+  assert.equal(await checks.push_ios(), null);
+  await User.update({ last_client: 'ios' }, { where: { email: OWNER } });
+  assert.equal((await checks.push_ios()).state, 'ok');
+  assert.equal(stubs.fcm.sent[0].token, 'owner-token');
+  assert.equal(stubs.fcm.sent[0].notification, undefined);
+  stubs.fcm.failNext = apnsRefused();
+  assert.equal((await checks.push_ios()).state, 'fail');
 });

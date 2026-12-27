@@ -1,5 +1,4 @@
 import { Op } from 'sequelize';
-import firebaseAdmin from 'firebase-admin';
 
 import Message from '../../models/Message';
 import ChatMessage from '../../models/ChatMessage';
@@ -11,6 +10,7 @@ import pushText from '../../../lib/pushText';
 import { isBlockedBetween } from '../../utils/blocks';
 import { isChatParty, otherParty } from '../../utils/chatAccess';
 import { loadCurrentUser } from '../../utils/currentUser';
+import { sendPush } from '../../../lib/push';
 
 // Voice-note attachment returned with every message (null for text).
 const withAudio = {
@@ -225,10 +225,7 @@ class ChatMessageController {
           apns: { payload: { aps: { sound: 'default' } } },
           token: recipient.notification_token,
         };
-        firebaseAdmin
-          .messaging()
-          .send(pushMessage)
-          .catch(error => logger.error({ err: error }, 'FCM send failed'));
+        sendPush(pushMessage);
       }
     }
 

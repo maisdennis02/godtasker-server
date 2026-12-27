@@ -114,8 +114,12 @@ export function classifyPush(err) {
   const code = err?.code || '';
   // Only the made-up device was refused, so the credential was accepted.
   if (/invalid-argument|registration-token|invalid-recipient/.test(code)) return ok;
-  if (/authentication|credential|mismatched|third-party-auth/.test(code)) {
-    return fail(`o Firebase recusou a credencial (${code})`);
+  // Firebase is fine, but Apple refuses the APNs key we gave it.
+  if (/third-party-auth/.test(code)) {
+    return { ...fail(`a Apple recusou a chave APNs (${code})`), service: 'push_ios' };
+  }
+  if (/authentication|credential|mismatched/.test(code)) {
+    return { ...fail(`o Firebase recusou a credencial (${code})`), service: 'push' };
   }
   return inconclusive(`Firebase: ${code || err?.message}`);
 }
@@ -128,6 +132,30 @@ async function push() {
     return ok;
   } catch (err) {
     return classifyPush(err);
+  }
+}
+
+// A dry run is accepted even when Apple refuses our key, so this one is real: a
+// silent push, with nothing to show, to the owner's own iPhone. Without one,
+// only real messages can tell (lib/push.js).
+async function pushIos() {
+  const email = process.env.ALERT_EMAIL;
+  if (!email || firebaseAdmin.apps.length === 0) return null;
+  const owner = await User.findOne({ where: { email } });
+  if (!owner?.notification_token || owner.last_client !== 'ios') return null;
+  try {
+    await firebaseAdmin.messaging().send({
+      token: owner.notification_token,
+      data: { canary: '1' },
+      apns: {
+        headers: { 'apns-push-type': 'background', 'apns-priority': '5' },
+        payload: { aps: { contentAvailable: true } },
+      },
+    });
+    return ok;
+  } catch (err) {
+    const result = classifyPush(err);
+    return result.service === 'push_ios' ? result : null;
   }
 }
 
@@ -156,6 +184,7 @@ export const checks = {
   ai,
   storage,
   push,
+  push_ios: pushIos,
   google_keys: signInKeys(
     googleConfig.clientIds,
     'GOOGLE_CLIENT_IDS',

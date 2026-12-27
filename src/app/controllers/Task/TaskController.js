@@ -1,12 +1,10 @@
 import { Op } from 'sequelize';
 import { startOfHour, isBefore, subDays } from 'date-fns';
 import pushText, { pushDate } from '../../../lib/pushText';
-import firebaseAdmin from 'firebase-admin';
 
 import User from '../../models/User';
 import Task from '../../models/Task';
 import File from '../../models/File';
-import logger from '../../../lib/logger';
 import { subtaskProgress } from '../../utils/subtasks';
 import { toDateOrNull } from '../../utils/dates';
 import { isBlockedBetween } from '../../utils/blocks';
@@ -14,6 +12,7 @@ import { loadTaskFor } from '../../utils/taskAccess';
 import { clampTaskPoints } from '../../utils/points';
 import { emitTaskChanged } from '../../../lib/taskEvents';
 import { parseLocation, locationColumns } from '../../utils/location';
+import { sendPush } from '../../../lib/push';
 
 const LOCATION_FIELDS = [
   'location_lat',
@@ -114,10 +113,7 @@ class TaskController {
       };
 
       // Fire-and-forget — don't block the response on FCM.
-      firebaseAdmin
-        .messaging()
-        .send(pushMessage)
-        .catch(error => logger.error({ err: error }, 'FCM send failed'));
+      sendPush(pushMessage);
     }
 
     return res.json(task);

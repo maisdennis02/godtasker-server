@@ -113,7 +113,8 @@ test('classifyAi, classifyStorage, classifyPush', () => {
   assert.equal(classifyStorage({ name: 'NoSuchKey' }, true).state, 'ok');
   assert.equal(classifyStorage({ name: 'TimeoutError' }, true).state, 'inconclusive');
   assert.equal(classifyPush({ code: 'messaging/invalid-argument' }).state, 'ok');
-  assert.equal(classifyPush({ code: 'app/invalid-credential' }).state, 'fail');
+  assert.equal(classifyPush({ code: 'app/invalid-credential' }).service, 'push');
+  assert.equal(classifyPush({ code: 'messaging/third-party-auth-error' }).service, 'push_ios');
   assert.equal(classifyPush({ code: 'messaging/server-unavailable' }).state, 'inconclusive');
 });
 

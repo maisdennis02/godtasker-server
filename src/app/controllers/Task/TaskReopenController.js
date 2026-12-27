@@ -1,8 +1,7 @@
-import firebaseAdmin from 'firebase-admin';
 import Task from '../../models/Task';
 import User from '../../models/User';
-import logger from '../../../lib/logger';
 import { emitTaskChanged } from '../../../lib/taskEvents';
+import { sendPush } from '../../../lib/push';
 
 // The requester sends a task back: either rejecting an approval request or
 // reopening an already-completed task. Feedback is mandatory — the assignee
@@ -69,10 +68,7 @@ class TaskReopenController {
     };
 
     if (assignee.notification_token) {
-      firebaseAdmin
-        .messaging()
-        .send(pushMessage)
-        .catch(error => logger.error({ err: error }, 'FCM send failed'));
+      sendPush(pushMessage);
     }
 
     return res.json(task);

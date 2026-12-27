@@ -1,4 +1,3 @@
-import firebaseAdmin from 'firebase-admin';
 import Sequelize, { Op } from 'sequelize';
 
 import Offering from '../models/Offering';
@@ -13,6 +12,7 @@ import pushText from '../../lib/pushText';
 import { ONBOARDING_SENDER_EMAIL } from '../../lib/onboarding';
 import { loadCurrentUser } from '../utils/currentUser';
 import { VISIBLE_IN_PROFILE } from '../utils/offeringVisibility';
+import { sendPush } from '../../lib/push';
 
 const MAX_FEED_PAGE = 50;
 
@@ -414,10 +414,7 @@ class OfferingController {
         token: assignee.notification_token,
       };
 
-      firebaseAdmin
-        .messaging()
-        .send(pushMessage)
-        .catch(error => logger.error({ err: error }, 'FCM send failed'));
+      sendPush(pushMessage);
     }
 
     return res.json(task);

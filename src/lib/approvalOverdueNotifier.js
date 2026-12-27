@@ -1,9 +1,9 @@
 import { Op } from 'sequelize';
-import firebaseAdmin from 'firebase-admin';
 import Task from '../app/models/Task';
 import User from '../app/models/User';
 import logger from './logger';
 import pushText from './pushText';
+import { sendPush } from './push';
 
 // A task sits in "awaiting approval" for at most this long before it counts as
 // approval-overdue. Mirrored on the mobile client (features/tasks/util.ts) —
@@ -41,26 +41,23 @@ export async function notifyOverdueApprovals() {
     await task.update({ approval_overdue_notified_at: new Date() });
 
     const token = task.requester?.notification_token;
-    if (!token || firebaseAdmin.apps.length === 0) continue;
+    if (!token) continue;
 
     const taskName = task.name ?? `task #${task.id}`;
     const title = task.assignee?.user_name || 'LalaTask';
     const body = pushText(task.requester, 'approvalOverdue', { name: taskName });
 
-    firebaseAdmin
-      .messaging()
-      .send({
-        notification: { title, body },
-        data: {
-          channelId: 'godtaskerChannel01', // (required)
-          title,
-          message: body,
-        },
-        android: { notification: { sound: 'default' } },
-        apns: { payload: { aps: { sound: 'default' } } },
-        token,
-      })
-      .catch(error => logger.error({ err: error }, 'FCM send failed'));
+    sendPush({
+      notification: { title, body },
+      data: {
+        channelId: 'godtaskerChannel01', // (required)
+        title,
+        message: body,
+      },
+      android: { notification: { sound: 'default' } },
+      apns: { payload: { aps: { sound: 'default' } } },
+      token,
+    });
   }
 
   if (tasks.length > 0) {

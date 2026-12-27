@@ -4,7 +4,7 @@ import { checks } from './serviceChecks';
 import logger from './logger';
 
 // The app's one monitor: /health reads it, real failures report to it.
-export const monitor = createMonitor({ notify: notifyOwner });
+export const monitor = createMonitor({ notify: alert => notifyOwner(alert) });
 
 // Hourly, not more often: each round wakes the Neon database.
 export function startServiceChecks() {

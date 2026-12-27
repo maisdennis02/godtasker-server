@@ -1,5 +1,4 @@
 import Sequelize, { Op } from 'sequelize';
-import firebaseAdmin from 'firebase-admin';
 
 import ChatMessage from '../../models/ChatMessage';
 import File from '../../models/File';
@@ -9,6 +8,7 @@ import logger from '../../../lib/logger';
 import pushText from '../../../lib/pushText';
 import { isChatParty, otherParty } from '../../utils/chatAccess';
 import { loadCurrentUser } from '../../utils/currentUser';
+import { sendPush } from '../../../lib/push';
 
 class MessageController {
   async store(req, res) {
@@ -206,10 +206,7 @@ class MessageController {
           token: user.notification_token,
         };
 
-        firebaseAdmin
-          .messaging()
-          .send(pushMessage)
-          .catch(error => logger.error({ err: error }, 'FCM send failed'));
+        sendPush(pushMessage);
       }
     } catch (error) {
       logger.error({ err: error }, 'MessageController.update');
