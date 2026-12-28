@@ -165,6 +165,19 @@ class TaskController {
     const task = await loadTaskFor(Task, id, req, res);
     if (!task) return res;
 
+    // How a task is finished is the requester's call. Sending the current value
+    // back is fine, so a client may still echo the whole task.
+    const changes = (next, current) => next !== undefined && !!next !== !!current;
+    if (
+      task.requester_id !== req.userId &&
+      (changes(confirm_photo, task.confirm_photo) ||
+        changes(approval_required, task.approval_required))
+    ) {
+      return res.status(403).json({
+        error: 'Only the requester can change the photo and approval options.',
+      });
+    }
+
     // A task spawned from an offering with a fixed duration keeps due locked
     // to start + duration, whatever due the client sends.
     let nextStart = start_date === undefined ? undefined : toDateOrNull(start_date);

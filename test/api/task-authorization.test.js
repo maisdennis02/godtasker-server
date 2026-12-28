@@ -91,6 +91,36 @@ test('participants keep full access: requester edits, assignee starts, either de
   assert.equal(del.status, 200);
 });
 
+test('only the requester changes the photo and approval options', async () => {
+  await task.update({ confirm_photo: true, approval_required: true });
+  const options = async () => {
+    const fresh = await Task.findByPk(task.id);
+    return [fresh.confirm_photo, fresh.approval_required];
+  };
+
+  for (const body of [
+    { confirm_photo: false },
+    { approval_required: false },
+    { approval_required: null },
+  ]) {
+    const res = await as(bob).put(`/tasks/${task.id}`).send({ ...body, name: 'changed' });
+    assert.equal(res.status, 403, JSON.stringify(body));
+    assert.deepEqual(await options(), [true, true]);
+    await unchanged();
+  }
+
+  const echo = await as(bob)
+    .put(`/tasks/${task.id}`)
+    .send({ confirm_photo: true, approval_required: true });
+  assert.equal(echo.status, 200);
+
+  const own = await as(alice)
+    .put(`/tasks/${task.id}`)
+    .send({ confirm_photo: false, approval_required: false });
+  assert.equal(own.status, 200);
+  assert.deepEqual(await options(), [false, false]);
+});
+
 test('unknown task ids are 404 on every mutation, never 500', async () => {
   const id = 999999;
   const calls = [
