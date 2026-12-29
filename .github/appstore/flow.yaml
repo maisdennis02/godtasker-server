@@ -13,18 +13,17 @@ appId: com.godtasker.app
 - inputText: 'demo-local-123'
 - tapOn: 'LalaTask — entrar'
 - tapOn: 'Entrar'
-# iOS may offer to save the password; the app offers notifications.
-- tapOn:
-    text: 'Agora [Nn]ão|Not Now'
-    optional: true
-- tapOn:
-    text: 'Agora [Nn]ão|Not Now'
-    optional: true
-# First-run tour.
-- extendedWaitUntil:
-    visible: 'Pular'
-    timeout: 30000
-- tapOn: 'Pular'
+# iOS may offer to save the password, the app offers notifications, and a tour
+# runs on first use. They show up in no fixed order.
+- repeat:
+    times: 4
+    commands:
+      - tapOn:
+          text: 'Agora [Nn]ão|Not Now'
+          optional: true
+      - tapOn:
+          text: 'Pular'
+          optional: true
 - extendedWaitUntil:
     visible: 'Recebidas'
     timeout: 30000
