@@ -32,20 +32,20 @@ appId: com.godtasker.app
 - extendedWaitUntil:
     visible: 'Recebidas'
     timeout: 60000
-- extendedWaitUntil:
-    visible: 'Agora não'
-    timeout: 15000
-    optional: true
 - takeScreenshot: 91-reaberto
-- tapOn:
-    text: 'Agora não'
-    optional: true
 - extendedWaitUntil:
     visible: 'Recebidas'
     timeout: 30000
 # Cards read as one long label on iOS, hence the wildcards. The waits are
 # optional: a missed one costs time, not the remaining screenshots.
 - tapOn: 'Recebidas'
+- extendedWaitUntil:
+    visible: 'Agora não'
+    timeout: 15000
+    optional: true
+- tapOn:
+    text: 'Agora não'
+    optional: true
 - extendedWaitUntil:
     visible: '.*Exercícios de violão da semana.*'
     timeout: 20000
