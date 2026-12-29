@@ -1,0 +1,74 @@
+# Tabs and the "+" button are tapped by position: their labels repeat on screen.
+appId: com.godtasker.app
+---
+- launchApp
+- extendedWaitUntil:
+    visible: 'voce@exemplo.com'
+    timeout: 60000
+- tapOn: 'voce@exemplo.com'
+- inputText: 'marina@exemplo.com'
+- tapOn:
+    below: 'senha'
+    index: 0
+- inputText: 'demo-local-123'
+- tapOn: 'LalaTask — entrar'
+- tapOn: 'Entrar'
+# iOS may offer to save the password; the app offers notifications.
+- tapOn:
+    text: 'Agora [Nn]ão|Not Now'
+    optional: true
+- extendedWaitUntil:
+    visible: 'Recebidas'
+    timeout: 30000
+- tapOn:
+    text: 'Agora [Nn]ão|Not Now'
+    optional: true
+- tapOn: 'Recebidas'
+- extendedWaitUntil:
+    visible: 'Exercícios de violão da semana'
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 02-recebidas
+- tapOn: 'Enviadas'
+- extendedWaitUntil:
+    visible: 'Compras da semana'
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 01-enviadas
+- tapOn:
+    point: '30%,95%'
+- extendedWaitUntil:
+    visible: 'Aula de violão'
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 05-ofertas
+- tapOn:
+    point: '90%,95%'
+- extendedWaitUntil:
+    visible: 'Consultoria de decoração'
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 06-perfil
+- tapOn:
+    point: '70%,95%'
+- tapOn: '.*Combinado!.*'
+- extendedWaitUntil:
+    visible: 'Mensagem'
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 04-conversa
+- tapOn:
+    point: '7%,10%'
+- tapOn:
+    point: '10%,95%'
+- waitForAnimationToEnd
+- tapOn:
+    point: '89%,86%'
+- extendedWaitUntil:
+    visible: 'Nova tarefa'
+    timeout: 20000
+- tapOn: 'Ex\.: Pede.*'
+- inputText: 'Pede pro Leo trocar a lâmpada da varanda até sexta às 18h, com foto e minha aprovação.'
+- tapOn: 'Preencher com IA'
+- waitForAnimationToEnd
+- takeScreenshot: 03-nova

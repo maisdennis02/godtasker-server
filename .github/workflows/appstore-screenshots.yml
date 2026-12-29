@@ -1,0 +1,92 @@
+# Takes the App Store screenshots in Apple's own iPhone simulator, with fictional
+# data and a throwaway local server. Lives only on this branch.
+name: App Store screenshots
+on:
+  push:
+    branches: [chore/appstore-screenshots]
+permissions:
+  contents: read
+concurrency:
+  group: appstore-screenshots
+  cancel-in-progress: true
+jobs:
+  shots:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      TZ: America/Sao_Paulo
+      NODE_ENV: development
+      APP_SECRET: ci-only
+      DATABASE_URL: ''
+      DB_SSL: 'false'
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5432'
+      DB_USER: postgres
+      DB_PASS: postgres
+      DB_NAME: demo
+      PORT: '3398'
+      APP_URL: http://localhost:3398
+      AWS_BUCKET: x
+      AWS_REGION: us-east-2
+      MAESTRO_CLI_NO_ANALYTICS: '1'
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Download the simulator app
+        env:
+          APP_ARCHIVE_URL: ${{ secrets.APPSTORE_SIM_APP_URL }}
+        run: |
+          curl -fsSL "$APP_ARCHIVE_URL" -o "$RUNNER_TEMP/app.tar.gz"
+          mkdir -p "$RUNNER_TEMP/app" && tar -xzf "$RUNNER_TEMP/app.tar.gz" -C "$RUNNER_TEMP/app"
+          ls "$RUNNER_TEMP/app"
+      - name: Boot the iPhone in Portuguese
+        run: |
+          sudo systemsetup -settimezone America/Sao_Paulo || true
+          RT=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[]|select(.platform=="iOS" and .isAvailable)]|sort_by(.version|split(".")|map(tonumber))|last.identifier')
+          UDID=$(xcrun simctl create shots com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max "$RT")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID"
+          xcrun simctl spawn "$UDID" defaults write -g AppleLanguages -array pt-BR
+          xcrun simctl spawn "$UDID" defaults write -g AppleLocale -string pt_BR
+          xcrun simctl shutdown "$UDID" && xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID"
+          xcrun simctl ui "$UDID" appearance dark
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          xcrun simctl install "$UDID" "$(find "$RUNNER_TEMP/app" -name '*.app' -maxdepth 3 | head -1)"
+      - name: Start the demo server
+        run: |
+          brew install -q postgresql@17
+          PG="$(brew --prefix postgresql@17)/bin"
+          "$PG/initdb" -D "$RUNNER_TEMP/pg" -U postgres -A trust >/dev/null
+          "$PG/pg_ctl" -D "$RUNNER_TEMP/pg" -o "-p 5432 -h 127.0.0.1" -l "$RUNNER_TEMP/pg.log" -w start
+          "$PG/createdb" -h 127.0.0.1 -U postgres demo
+          npm ci --no-audit --no-fund
+          npx sequelize db:migrate | tail -1
+          node .github/appstore/seed.js | tail -1
+          nohup node -r sucrase/register src/server.js > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 30); do curl -s localhost:3398/health && break; sleep 2; done
+      - name: Install Maestro
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Take the screenshots
+        run: |
+          mkdir -p shots && cd shots
+          maestro --device "$UDID" test --debug-output ../maestro-debug ../.github/appstore/flow.yaml
+          sips -g pixelWidth -g pixelHeight *.png
+      - name: Last screen, if something failed
+        if: failure()
+        run: |
+          mkdir -p shots
+          xcrun simctl io "$UDID" screenshot shots/falha.png || true
+          tail -40 "$RUNNER_TEMP/server.log" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: |
+            shots
+            maestro-debug
+          retention-days: 3
