@@ -48,6 +48,23 @@ test('forgot: a mail provider failure still returns the generic reply', async ()
   assert.equal(res.status, 200);
 });
 
+test('forgot: the email follows the account language, then the request language', async () => {
+  await createUser({ email: 'pt@test.local', locale: 'pt-BR' });
+  await createUser({ email: 'en@test.local', locale: 'en-US' });
+  await createUser({ email: 'none@test.local', locale: null });
+  const ask = async (email, language) => {
+    await forgot(email).set('Accept-Language', language);
+    const msg = stubs.mail.sent[stubs.mail.sent.length - 1];
+    assert.equal(msg.to, email);
+    assert.match(msg.text, /: \d{6}\n/);
+    return msg.subject.startsWith('Código') ? 'pt' : 'en';
+  };
+  assert.equal(await ask('pt@test.local', 'en-US'), 'pt');
+  assert.equal(await ask('en@test.local', 'pt-BR'), 'en');
+  assert.equal(await ask('none@test.local', 'pt-BR,pt;q=0.9,en;q=0.8'), 'pt');
+  assert.equal(await ask('none@test.local', 'en-US,en;q=0.9,pt;q=0.8'), 'en');
+});
+
 test('forgot: validation', async () => {
   assert.equal((await forgot('nope')).status, 400);
   assert.equal((await anon().post('/password/forgot').send({})).status, 400);

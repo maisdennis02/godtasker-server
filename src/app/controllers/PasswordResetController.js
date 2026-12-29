@@ -4,6 +4,7 @@ import * as Yup from 'yup';
 
 import User from '../models/User';
 import sendMail from '../../lib/mail';
+import resetEmail from '../../lib/resetEmail';
 import logger from '../../lib/logger';
 import { monitor } from '../../lib/health';
 import { checks } from '../../lib/serviceChecks';
@@ -62,11 +63,7 @@ class PasswordResetController {
     try {
       await sendMail({
         to: email,
-        subject: 'LalaTask password reset code',
-        text:
-          `Your LalaTask password reset code is: ${code}\n\n` +
-          `It expires in 15 minutes.\n\n` +
-          `If you didn't request this, you can safely ignore this email.`,
+        ...resetEmail(user, code, req.get('accept-language')),
       });
     } catch (err) {
       logger.error({ err, email }, 'Failed to send password reset email');
