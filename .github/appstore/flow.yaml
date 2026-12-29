@@ -27,38 +27,45 @@ appId: com.godtasker.app
 - extendedWaitUntil:
     visible: 'Recebidas'
     timeout: 30000
+# Cards read as one long label on iOS, hence the wildcards. The waits are
+# optional: a missed one costs time, not the remaining screenshots.
 - tapOn: 'Recebidas'
 - extendedWaitUntil:
-    visible: 'Exercícios de violão da semana'
+    visible: '.*Exercícios de violão da semana.*'
     timeout: 20000
+    optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 02-recebidas
 - tapOn: 'Enviadas'
 - extendedWaitUntil:
-    visible: 'Compras da semana'
+    visible: '.*Compras da semana.*'
     timeout: 20000
+    optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 01-enviadas
 - tapOn:
     point: '30%,94%'
 - extendedWaitUntil:
-    visible: 'Aula de violão'
+    visible: '.*Aula de violão.*'
     timeout: 20000
+    optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 05-ofertas
 - tapOn:
     point: '90%,94%'
 - extendedWaitUntil:
-    visible: 'Consultoria de decoração'
+    visible: '.*Consultoria de decoração.*'
     timeout: 20000
+    optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 06-perfil
 - tapOn:
     point: '70%,94%'
 - tapOn: '.*Combinado!.*'
 - extendedWaitUntil:
-    visible: 'Mensagem'
+    visible: '.*Mensagem.*'
     timeout: 20000
+    optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 04-conversa
 - tapOn:
@@ -69,8 +76,9 @@ appId: com.godtasker.app
 - tapOn:
     point: '89%,86%'
 - extendedWaitUntil:
-    visible: 'Nova tarefa'
+    visible: '.*Nova tarefa.*'
     timeout: 20000
+    optional: true
 - tapOn: 'Ex\.: Pede.*'
 - inputText: 'Pede pro Leo trocar a lâmpada da varanda até sexta às 18h, com foto e minha aprovação.'
 - tapOn: 'Preencher com IA'

@@ -96,4 +96,5 @@ jobs:
           path: |
             shots
             maestro-debug
+          include-hidden-files: true
           retention-days: 3
