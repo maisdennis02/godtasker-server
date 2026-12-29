@@ -11,7 +11,12 @@ concurrency:
   cancel-in-progress: true
 jobs:
   shots:
-    runs-on: macos-26
+    # Either image will do; asking for both beats waiting in one queue.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
       TZ: America/Sao_Paulo
@@ -44,6 +49,7 @@ jobs:
           ls "$RUNNER_TEMP/app"
       - name: Boot the iPhone in Portuguese
         run: |
+          [ "${{ matrix.os }}" = macos-15 ] && sudo xcode-select -s /Applications/Xcode_26.3.app
           sudo systemsetup -settimezone America/Sao_Paulo || true
           RT=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[]|select(.platform=="iOS" and .isAvailable)]|sort_by(.version|split(".")|map(tonumber))|last.identifier')
           UDID=$(xcrun simctl create shots com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max "$RT")
@@ -86,7 +92,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shots
+          name: shots-${{ matrix.os }}
           path: |
             shots
             maestro-debug
