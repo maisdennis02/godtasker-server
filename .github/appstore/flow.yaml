@@ -24,6 +24,22 @@ appId: com.godtasker.app
       - tapOn:
           text: 'Pular'
           optional: true
+- takeScreenshot: 90-depois-do-guia
+# The first run leaves the app deaf to taps (its notification prompt opens while
+# the tour is still closing). A fresh start gets past it.
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: 'Recebidas'
+    timeout: 60000
+- extendedWaitUntil:
+    visible: 'Agora não'
+    timeout: 15000
+    optional: true
+- takeScreenshot: 91-reaberto
+- tapOn:
+    text: 'Agora não'
+    optional: true
 - extendedWaitUntil:
     visible: 'Recebidas'
     timeout: 30000
