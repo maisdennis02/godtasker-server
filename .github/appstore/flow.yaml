@@ -17,12 +17,17 @@ appId: com.godtasker.app
 - tapOn:
     text: 'Agora [Nn]ão|Not Now'
     optional: true
-- extendedWaitUntil:
-    visible: 'Recebidas'
-    timeout: 30000
 - tapOn:
     text: 'Agora [Nn]ão|Not Now'
     optional: true
+# First-run tour.
+- extendedWaitUntil:
+    visible: 'Pular'
+    timeout: 30000
+- tapOn: 'Pular'
+- extendedWaitUntil:
+    visible: 'Recebidas'
+    timeout: 30000
 - tapOn: 'Recebidas'
 - extendedWaitUntil:
     visible: 'Exercícios de violão da semana'
@@ -36,21 +41,21 @@ appId: com.godtasker.app
 - waitForAnimationToEnd
 - takeScreenshot: 01-enviadas
 - tapOn:
-    point: '30%,95%'
+    point: '30%,94%'
 - extendedWaitUntil:
     visible: 'Aula de violão'
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: 05-ofertas
 - tapOn:
-    point: '90%,95%'
+    point: '90%,94%'
 - extendedWaitUntil:
     visible: 'Consultoria de decoração'
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: 06-perfil
 - tapOn:
-    point: '70%,95%'
+    point: '70%,94%'
 - tapOn: '.*Combinado!.*'
 - extendedWaitUntil:
     visible: 'Mensagem'
@@ -58,9 +63,9 @@ appId: com.godtasker.app
 - waitForAnimationToEnd
 - takeScreenshot: 04-conversa
 - tapOn:
-    point: '7%,10%'
+    point: '7%,9%'
 - tapOn:
-    point: '10%,95%'
+    point: '10%,94%'
 - waitForAnimationToEnd
 - tapOn:
     point: '89%,86%'
