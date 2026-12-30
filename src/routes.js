@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, text } from 'express';
 
 import authMiddleware from './app/middlewares/auth';
 import {
@@ -8,10 +8,13 @@ import {
   missionDraftDailyLimiter,
   missionDraftLimiter,
   missionWriteLimiter,
+  siteCountLimiter,
 } from './app/middlewares/rateLimit';
 
 import DashboardController from './app/controllers/DashboardController';
 import FileController from './app/controllers/FileController';
+import MarketingStatsController from './app/controllers/MarketingStatsController';
+import SiteCountController from './app/controllers/SiteCountController';
 import MissionDraftController from './app/controllers/MissionDraftController';
 import MissionBoardController from './app/controllers/MissionBoardController';
 
@@ -113,6 +116,11 @@ routes.delete(
   missionWriteLimiter,
   MissionBoardController.setDone
 );
+
+// Anonymous website totals (text/plain, so the browser's beacon needs no CORS
+// preflight) and the owner's summary of them.
+routes.post('/c', siteCountLimiter, text({ limit: '1kb' }), SiteCountController.store);
+routes.get('/stats/marketing', MarketingStatsController.index);
 
 // ─── Auth gate ──────────────────────────────────────────────────────────────
 routes.use(authMiddleware);
