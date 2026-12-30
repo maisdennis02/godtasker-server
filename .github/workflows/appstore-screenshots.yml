@@ -84,13 +84,19 @@ jobs:
           APP=$(find "$RUNNER_TEMP/app" -name '*.app' -maxdepth 3 | head -1)
           # Warm the app up, then start clean on every attempt.
           xcrun simctl launch "$UDID" com.godtasker.app && sleep 45
-          for n in 1 2 3; do
-            xcrun simctl uninstall "$UDID" com.godtasker.app
-            xcrun simctl keychain "$UDID" reset
-            xcrun simctl install "$UDID" "$APP"
-            maestro --device "$UDID" test --debug-output "../maestro-debug/$n" ../.github/appstore/flow.yaml && exit 0
-          done
-          exit 1
+          run() {
+            for n in 1 2 3; do
+              xcrun simctl uninstall "$UDID" com.godtasker.app
+              xcrun simctl keychain "$UDID" reset
+              xcrun simctl install "$UDID" "$APP"
+              maestro --device "$UDID" test --debug-output "../maestro-debug/$1-$n" "../.github/appstore/$1.yaml" && return 0
+            done
+            return 1
+          }
+          ok=0
+          run flow || ok=1
+          run first-task || ok=1
+          exit $ok
       - name: Last screen, if something failed
         if: failure()
         run: |

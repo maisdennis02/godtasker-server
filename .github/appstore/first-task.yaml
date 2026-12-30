@@ -1,0 +1,67 @@
+# Someone with nothing received sends a first task: the prompt must open once
+# the form has closed, and the app must still answer. Tabs and the "+" button are tapped by position: their labels repeat on screen.
+appId: com.godtasker.app
+---
+# Slow machines swallow the first letters typed, so check them before going on.
+- retry:
+    maxRetries: 3
+    commands:
+      - launchApp:
+          stopApp: true
+      - extendedWaitUntil:
+          visible: 'voce@exemplo.com'
+          timeout: 90000
+      - tapOn: 'voce@exemplo.com'
+      - waitForAnimationToEnd
+      - inputText: 'bia@exemplo.com'
+      - assertVisible: 'bia@exemplo.com'
+      - tapOn:
+          below: 'senha'
+          index: 0
+      - waitForAnimationToEnd
+      - inputText: 'demo-local-123'
+      - tapOn: 'LalaTask — entrar'
+      - tapOn: 'Entrar'
+      - extendedWaitUntil:
+          notVisible: 'Esqueceu a senha.*'
+          timeout: 30000
+- extendedWaitUntil:
+    visible: 'Pular'
+    timeout: 60000
+- waitForAnimationToEnd
+- tapOn: 'Pular'
+- waitForAnimationToEnd
+- tapOn:
+    point: '89%,86%'
+- extendedWaitUntil:
+    visible: 'Nome ou e-mail'
+    timeout: 20000
+- tapOn: 'Nome ou e-mail'
+- waitForAnimationToEnd
+- inputText: 'marina@exemplo.com'
+- tapOn: 'Preencher com IA'
+- waitForAnimationToEnd
+- tapOn: 'Título da tarefa'
+- waitForAnimationToEnd
+- inputText: 'Primeira tarefa'
+- tapOn: 'Preencher com IA'
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: 'Enviar tarefa'
+    direction: DOWN
+    timeout: 60000
+- waitForAnimationToEnd
+- tapOn: 'Enviar tarefa'
+- extendedWaitUntil:
+    visible: 'Agora não'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 92-aviso-depois-de-enviar
+- tapOn: 'Agora não'
+- waitForAnimationToEnd
+- tapOn:
+    point: '90%,94%'
+- extendedWaitUntil:
+    visible: 'Editar perfil'
+    timeout: 20000
+- takeScreenshot: 93-app-responde

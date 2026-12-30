@@ -24,50 +24,30 @@ appId: com.godtasker.app
       - extendedWaitUntil:
           notVisible: 'Esqueceu a senha.*'
           timeout: 30000
-# iOS may offer to save the password, the app offers notifications, and a tour
-# runs on first use. They show up in no fixed order.
-- repeat:
-    times: 4
-    commands:
-      - tapOn:
-          text: 'Agora [Nn]ão|Not Now'
-          optional: true
-      - tapOn:
-          text: 'Pular'
-          optional: true
-- takeScreenshot: 90-depois-do-guia
-# The first run leaves the app deaf to taps (its notification prompt opens while
-# the tour is still closing). A fresh start gets past it.
-- launchApp:
-    stopApp: true
+# First run: the prompt must open after the tour, and the app must still answer.
 - extendedWaitUntil:
-    visible: 'Recebidas'
+    visible: 'Pular'
     timeout: 60000
-- takeScreenshot: 91-reaberto
-- extendedWaitUntil:
-    visible: 'Recebidas'
-    timeout: 30000
-# Cards read as one long label on iOS, hence the wildcards. The waits are
-# optional: a missed one costs time, not the remaining screenshots.
-- tapOn: 'Recebidas'
+- waitForAnimationToEnd
+- tapOn: 'Pular'
 - extendedWaitUntil:
     visible: 'Agora não'
-    timeout: 15000
-    optional: true
-- tapOn:
-    text: 'Agora não'
-    optional: true
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 90-aviso-depois-do-guia
+- tapOn: 'Agora não'
+- waitForAnimationToEnd
+# Cards read as one long label on iOS, hence the wildcards.
+- tapOn: 'Recebidas'
 - extendedWaitUntil:
     visible: '.*Exercícios de violão da semana.*'
     timeout: 20000
-    optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 02-recebidas
 - tapOn: 'Enviadas'
 - extendedWaitUntil:
     visible: '.*Compras da semana.*'
     timeout: 20000
-    optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 01-enviadas
 - tapOn:
@@ -75,7 +55,6 @@ appId: com.godtasker.app
 - extendedWaitUntil:
     visible: '.*Aula de violão.*'
     timeout: 20000
-    optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 05-ofertas
 - tapOn:
@@ -83,7 +62,6 @@ appId: com.godtasker.app
 - extendedWaitUntil:
     visible: '.*Consultoria de decoração.*'
     timeout: 20000
-    optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 06-perfil
 - tapOn:
@@ -92,7 +70,6 @@ appId: com.godtasker.app
 - extendedWaitUntil:
     visible: '.*Mensagem.*'
     timeout: 20000
-    optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 04-conversa
 - tapOn:
@@ -105,7 +82,6 @@ appId: com.godtasker.app
 - extendedWaitUntil:
     visible: '.*Nova tarefa.*'
     timeout: 20000
-    optional: true
 - tapOn: 'Ex\.: Pede.*'
 - inputText: 'Pede pro Leo trocar a lâmpada da varanda até sexta às 18h, com foto e minha aprovação.'
 - tapOn: 'Preencher com IA'
