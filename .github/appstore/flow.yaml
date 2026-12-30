@@ -1,18 +1,29 @@
 # Tabs and the "+" button are tapped by position: their labels repeat on screen.
 appId: com.godtasker.app
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: 'voce@exemplo.com'
-    timeout: 60000
-- tapOn: 'voce@exemplo.com'
-- inputText: 'marina@exemplo.com'
-- tapOn:
-    below: 'senha'
-    index: 0
-- inputText: 'demo-local-123'
-- tapOn: 'LalaTask — entrar'
-- tapOn: 'Entrar'
+# Slow machines swallow the first letters typed, so check them before going on.
+- retry:
+    maxRetries: 3
+    commands:
+      - launchApp:
+          stopApp: true
+      - extendedWaitUntil:
+          visible: 'voce@exemplo.com'
+          timeout: 90000
+      - tapOn: 'voce@exemplo.com'
+      - waitForAnimationToEnd
+      - inputText: 'marina@exemplo.com'
+      - assertVisible: 'marina@exemplo.com'
+      - tapOn:
+          below: 'senha'
+          index: 0
+      - waitForAnimationToEnd
+      - inputText: 'demo-local-123'
+      - tapOn: 'LalaTask — entrar'
+      - tapOn: 'Entrar'
+      - extendedWaitUntil:
+          notVisible: 'Esqueceu a senha.*'
+          timeout: 30000
 # iOS may offer to save the password, the app offers notifications, and a tour
 # runs on first use. They show up in no fixed order.
 - repeat:
