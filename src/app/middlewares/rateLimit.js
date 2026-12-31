@@ -77,3 +77,13 @@ export const missionDraftDailyLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: 'Too many requests, please try again later.' },
 });
+
+// Website counters (POST /c): one visitor cannot inflate a page. Over the limit
+// the answer is still an empty 204; the count is just dropped.
+export const siteCountLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 min
+  limit: limitFrom('SITE_COUNT_RATE_LIMIT', 30), // per IP per window
+  standardHeaders: false,
+  legacyHeaders: false,
+  handler: (req, res) => res.status(204).end(),
+});

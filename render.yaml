@@ -56,6 +56,12 @@ services:
       # account with the same address. Blank = nobody is told. ──
       - key: ALERT_EMAIL
         sync: false
+      # ── Marketing summary for the owner's dashboard (GET /stats/marketing).
+      # Blank token = 404. The list leaves the owner's and test accounts out. ──
+      - key: STATS_TOKEN
+        sync: false
+      - key: STATS_EXCLUDE_EMAILS
+        sync: false
       # ── AWS S3 (file uploads) ──
       - key: AWS_REGION
         value: us-east-2 # bucket godtaskerfiles lives in us-east-2

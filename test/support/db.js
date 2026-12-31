@@ -27,6 +27,7 @@ const { connection } = db;
 if (!process.env.TEST_SQL) connection.options.logging = false;
 
 const TABLES = [
+  'site_counts',
   'auth_events',
   'mission_boards',
   'user_followers',
