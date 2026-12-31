@@ -2,6 +2,7 @@ import { Op } from 'sequelize';
 
 import MissionBoard from '../models/MissionBoard';
 import logger from '../../lib/logger';
+import { emitLinkTaskChanged, notifyLinkTaskDone } from '../../lib/linkTaskEvents';
 import {
   expiresFrom,
   hashOwnerToken,
@@ -27,7 +28,7 @@ const notFound = res =>
 function findLive(token, options = {}) {
   if (typeof token !== 'string' || token.length > 32) return null;
   return MissionBoard.findOne({
-    where: { token, expires_at: { [Op.gt]: new Date() } },
+    where: { token, canceled_at: null, expires_at: { [Op.gt]: new Date() } },
     ...options,
   });
 }
@@ -44,9 +45,12 @@ async function withLockedBoard(token, fn) {
   });
 }
 
+// Tasks sent from an account stay in the sender's list; only the link dies.
 async function purgeExpired() {
   try {
-    await MissionBoard.destroy({ where: { expires_at: { [Op.lte]: new Date() } } });
+    await MissionBoard.destroy({
+      where: { requester_id: null, expires_at: { [Op.lte]: new Date() } },
+    });
   } catch (err) {
     logger.warn({ err }, '[missions] purge of expired boards failed');
   }
@@ -111,6 +115,7 @@ class MissionBoardController {
   // DELETE takes it back, for a mis-tap.
   async setDone(req, res) {
     const done = req.method === 'PUT';
+    let changed = null;
     const result = await withLockedBoard(req.params.token, async (board, transaction) => {
       if (!board) return { status: 404 };
       const missions = Array.isArray(board.missions) ? board.missions : [];
@@ -132,11 +137,20 @@ class MissionBoardController {
         updated[index] = next;
         board.set({ missions: updated, expires_at: expiresFrom() });
         board.changed('missions', true);
+        // One push per task, however many times it is ticked and unticked.
+        const notify = !!board.requester_id && done && !board.done_notified_at;
+        if (notify) board.done_notified_at = new Date();
         await board.save({ transaction });
+        changed = { board, notify };
       }
       const isOwner = ownerTokenMatches(req.get('X-Owner-Token'), board.owner_token_hash);
       return { status: 200, body: { ...serializeBoard(board), is_owner: isOwner } };
     });
+    // After the commit, so a refetch sees the new state.
+    if (changed) {
+      emitLinkTaskChanged(changed.board, done ? 'completed' : 'updated');
+      if (changed.notify) notifyLinkTaskDone(changed.board);
+    }
     if (result.status === 404) return notFound(res);
     return res.status(result.status).json(result.body);
   }

@@ -17,6 +17,7 @@ import MarketingStatsController from './app/controllers/MarketingStatsController
 import SiteCountController from './app/controllers/SiteCountController';
 import MissionDraftController from './app/controllers/MissionDraftController';
 import MissionBoardController from './app/controllers/MissionBoardController';
+import LinkTaskController from './app/controllers/LinkTaskController';
 
 import MessageController from './app/controllers/Message/MessageController';
 import MessageUserController from './app/controllers/Message/MessageUserController';
@@ -161,6 +162,11 @@ routes.get('/signatures', SignatureController.index);
 
 // ─── Tasks ──────────────────────────────────────────────────────────────────
 routes.post('/tasks', TaskController.store);
+// Sent by link to someone without an account (one mission board per task)
+routes.post('/link-tasks', missionCreateLimiter, LinkTaskController.store);
+routes.get('/link-tasks', LinkTaskController.index);
+routes.put('/link-tasks/:id/renew', missionWriteLimiter, LinkTaskController.renew);
+routes.put('/link-tasks/:id/cancel', missionWriteLimiter, LinkTaskController.cancel);
 // AI: fill the new-task form from one message (creates nothing)
 routes.post('/tasks/draft', aiLimiter, TaskDraftController.store);
 routes.get('/tasks', TaskController.index);

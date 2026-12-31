@@ -1,7 +1,8 @@
 import Sequelize, { Model } from 'sequelize';
 
-// A list of missions sent by link (see src/app/utils/missions.js). Not tied to
-// any user: whoever has the token sees it, whoever has the owner token edits it.
+// A list of missions sent by link (see src/app/utils/missions.js). Whoever has
+// the token sees it. Made on the website: no user, the owner token edits it.
+// Made in the app: requester_id is the sender (see LinkTaskController).
 class MissionBoard extends Model {
   static init(sequelize) {
     super.init(
@@ -12,6 +13,9 @@ class MissionBoard extends Model {
         recipient_name: Sequelize.STRING(40),
         missions: Sequelize.JSONB,
         expires_at: Sequelize.DATE,
+        requester_id: Sequelize.INTEGER,
+        canceled_at: Sequelize.DATE,
+        done_notified_at: Sequelize.DATE,
       },
       {
         sequelize,

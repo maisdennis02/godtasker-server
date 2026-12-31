@@ -27,17 +27,24 @@ const excludedEmails = () =>
 
 const OURS = `(lower(u.email) LIKE '%@lalatask.com' OR lower(u.email) IN (:excluded))`;
 
-// sent: gave a task to someone else. activated: that person finished it.
+// sent: gave a task to someone else, in the app or by link (sent_by_link: at
+// least one by link). activated: that person finished it.
 // returned: sent another one 7 to 14 days after the first; only accounts whose
 // first task is 14+ days old (`returnable`) can answer that.
 const ACCOUNTS = `
-  WITH sent AS (
-    SELECT t.requester_id, t.created_at, t.end_date, t.canceled_at,
-           min(t.created_at) OVER (PARTITION BY t.requester_id) AS first_at
-      FROM tasks t
-     WHERE t.assignee_id <> t.requester_id AND t.onboarding_step IS NULL
+  WITH given AS (
+    SELECT requester_id, created_at, end_date, canceled_at, false AS by_link
+      FROM tasks
+     WHERE assignee_id <> requester_id AND onboarding_step IS NULL
+    UNION ALL
+    SELECT requester_id, created_at, (missions->0->>'done_at')::timestamptz, canceled_at, true
+      FROM mission_boards
+     WHERE requester_id IS NOT NULL
+  ), sent AS (
+    SELECT *, min(created_at) OVER (PARTITION BY requester_id) AS first_at FROM given
   ), sender AS (
     SELECT requester_id,
+           bool_or(by_link) AS by_link,
            bool_or(end_date IS NOT NULL AND canceled_at IS NULL) AS activated,
            min(first_at) <= now() - interval '14 days' AS returnable,
            bool_or(created_at >= first_at + interval '7 days'
@@ -48,6 +55,7 @@ const ACCOUNTS = `
          coalesce(nullif(split_part(u.signup_source, ' ', 1), ''), '(unknown)') AS source,
          count(*)::int AS signups,
          count(s.requester_id)::int AS sent,
+         count(*) FILTER (WHERE s.by_link)::int AS sent_by_link,
          count(*) FILTER (WHERE s.activated)::int AS activated,
          count(*) FILTER (WHERE s.returnable)::int AS returnable,
          count(*) FILTER (WHERE s.returnable AND s.returned)::int AS returned

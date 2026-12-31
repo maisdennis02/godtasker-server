@@ -33,6 +33,9 @@ export function cleanSource(value) {
 class SiteCountController {
   // Always 204: the page never waits for this nor learns anything from it.
   async store(req, res) {
+    // The site is another origin; helmet's same-origin default makes browsers
+    // report the beacon as blocked.
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
     res.status(204).end();
     if (ROBOT.test(req.get('user-agent') || '')) return;
 

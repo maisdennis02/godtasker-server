@@ -96,10 +96,10 @@ test('activation: a task sent to someone else and finished by them', async () =>
     return rest;
   };
   assert.deepEqual(row('google.com'), {
-    source: 'google.com', signups: 2, sent: 2, activated: 1, returnable: 1, returned: 1,
+    source: 'google.com', signups: 2, sent: 2, sent_by_link: 0, activated: 1, returnable: 1, returned: 1,
   });
   assert.deepEqual(row('(unknown)'), {
-    source: '(unknown)', signups: 1, sent: 0, activated: 0, returnable: 0, returned: 0,
+    source: '(unknown)', signups: 1, sent: 0, sent_by_link: 0, activated: 0, returnable: 0, returned: 0,
   });
   assert.deepEqual(body.heard_from, [{ answer: 'friend', total: 1 }]);
   assert.equal(body.excluded_accounts, 2); // the owner and the system account
